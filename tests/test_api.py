@@ -161,3 +161,14 @@ class TestHealth:
         data = response.json()
         assert data["status"] == "healthy"
         assert data["database"] == "connected"
+
+    def test_health_when_database_is_unavailable(self, client, monkeypatch):
+        monkeypatch.setattr("app.main.check_db_connection", lambda _db: False)
+
+        response = client.get("/health")
+
+        assert response.status_code == 503
+        assert response.json() == {
+            "status": "unhealthy",
+            "database": "disconnected",
+        }

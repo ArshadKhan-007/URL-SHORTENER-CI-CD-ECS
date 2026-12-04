@@ -2,7 +2,7 @@ import io
 from datetime import datetime, timezone
 
 import qrcode
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Response
 from fastapi.responses import RedirectResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -94,9 +94,11 @@ def shorten_bulk(request: BulkShortenRequest, db: Session = Depends(get_db)):
 # ---------- GET /health ----------
 
 @app.get("/health", response_model=HealthResponse)
-def health_check(db: Session = Depends(get_db)):
+def health_check(response: Response, db: Session = Depends(get_db)):
     """Health check — verifies DB connectivity."""
     db_ok = check_db_connection(db)
+    if not db_ok:
+        response.status_code = 503
     return HealthResponse(
         status="healthy" if db_ok else "unhealthy",
         database="connected" if db_ok else "disconnected",
